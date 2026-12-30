@@ -48,6 +48,10 @@ h1{margin:0;font-size:clamp(28px,6cqw,40px);line-height:1.05;font-weight:400}
 .ic{width:46px;height:46px;border-radius:50%;background:#fff;color:var(--ink);display:grid;place-items:center;text-decoration:none;flex:none;padding:0}
 .ic svg{width:26px;height:26px}
 .ic .off{display:none}.ic[aria-pressed=false]{background:var(--ink);color:#fff}.ic[aria-pressed=false] .off{display:inline}
+.seg{display:flex;background:var(--ink);border-radius:99px;padding:4px;order:9;flex:1 0 100%}
+.seg button{flex:1;min-height:44px;padding:0 16px;border-radius:99px;background:none;color:#fff;font-size:18px;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:5px}
+.seg button[aria-pressed=true]{background:#fff;color:var(--ink)}
+.seg svg{width:18px;height:18px}
 #chips{grid-area:chips;list-style:none;margin:0;padding:2px 12px;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:5px}
 #chips li{min-width:62px;height:30px;padding:0 9px;border-radius:99px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:17px;line-height:1;background:rgba(255,255,255,.38);color:transparent;white-space:nowrap}
 #chips li.got{background:#fff;color:var(--ink)}
@@ -88,6 +92,7 @@ h1{margin:0;font-size:clamp(28px,6cqw,40px);line-height:1.05;font-weight:400}
   .lab strong{font-size:min(17cqw,30cqh)}
   .hero{flex:0 1 52%;width:100%}
   #play{grid-template:"top top" auto "stage panel" minmax(0,1fr) "stage chips" auto/minmax(0,1.15fr) minmax(0,1fr)}
+  .seg{order:0;flex:none}.seg button{flex:none}
   .panel{align-content:center;gap:clamp(8px,2.4cqh,22px)}
   #eq{font-size:clamp(30px,min(5.4cqw,12cqh),84px)}
   #eq.long{font-size:clamp(22px,min(3.7cqw,10cqh),60px)}
@@ -157,6 +162,7 @@ dialog p{margin:0 0 8px;font-size:16px;color:#3d566d}
     <div class="top">
       <a class="ic" href="#home" aria-label="처음으로"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 2.5 11.3c-.5.5-.2 1.2.5 1.2H5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1v-7.5h2c.7 0 1-.7.5-1.2Z"/></svg></a>
       <h2 id="title"></h2>
+      <div class="seg" id="sets" role="group" aria-label="문제 묶음" hidden></div>
       <button class="ic" id="b-music" aria-label="배경음악" aria-pressed="true"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M9 4.5 20 2v13.2a3.3 3.3 0 1 1-2.4-3.1V7L11.4 8.4v9.3A3.3 3.3 0 1 1 9 14.6Z"/><path class="off" d="M3 3 21 21" stroke="#ff8f6b" stroke-width="3" stroke-linecap="round"/></svg></button>
       <button class="ic" id="b-voice" aria-label="목소리" aria-pressed="true"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 3C6.5 3 2 6.6 2 11c0 2.400 1.300 4.500 3.400 6L4.600 21l4.600-2.300c.9.2 1.800.3 2.800.3 5.500 0 10-3.600 10-8S17.500 3 12 3Z"/><path class="off" d="M3 3 21 21" stroke="#ff8f6b" stroke-width="3" stroke-linecap="round"/></svg></button>
     </div>
@@ -167,6 +173,7 @@ dialog p{margin:0 0 8px;font-size:16px;color:#3d566d}
       <p id="msg" aria-live="polite"></p>
       <div id="cards"></div>
       <div class="acts" id="done" hidden>
+        <button class="go main" id="nextset" hidden></button>
         <button class="go main" id="again">섞어서 한 번 더</button>
         <a class="go" id="next"></a>
       </div>
@@ -195,6 +202,7 @@ const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],
 const SINO=['영','일','이','삼','사','오','육','칠','팔','구','십'];
 const sino=n=>n<=10?SINO[n]:(n>=20?SINO[Math.floor(n/10)]:'')+'십'+(n%10?SINO[n%10]:'');
 const COUNT=['','한','두','세','네','다섯','여섯','일곱','여덟','아홉','열'];
+const count=n=>n>10&&n<20?'열'+COUNT[n-10]:COUNT[n]||n;
 
 /* ───────── 세 가지 세계 ───────── */
 const W={
@@ -203,7 +211,11 @@ const W={
   fifteen:{n:15,title:'15 만들기',yay:'트리가 반짝반짝!',end:'15와 15가 만나 30이 됐어요!',next:'twenty',
     facts:[[9,6],[7,8],[8,7],[6,9]]},
   twenty:{n:20,title:'20 만들기',yay:'등불이 다 켜졌어요!',end:'20 만들기 성공!',next:'ten',
-    facts:[[9,9,2],[9,8,3],[9,7,4],[9,6,5],[8,8,4],[8,7,5],[7,7,6],[6,6,8],[10,10]]}
+    sets:[ /* 쉬운 것부터. 묶음마다 9개 */
+      ['10 넣기',[[10,9,1],[10,8,2],[10,7,3],[10,6,4],[10,5,5],[10,4,6],[10,3,7],[10,2,8],[10,1,9]]],
+      ['두 수',[[19,1],[18,2],[17,3],[16,4],[15,5],[14,6],[13,7],[12,8],[11,9]]],
+      ['세 수',[[9,9,2],[9,8,3],[9,7,4],[9,6,5],[8,8,4],[8,7,5],[7,7,6],[6,6,8],[10,10]]]
+    ]}
 };
 
 /* ───────── 그림 ───────── */
@@ -369,7 +381,8 @@ const hush=()=>{talking=0;try{SS&&SS.cancel()}catch{}};
 
 /* ───────── 저장 ───────── */
 const KEY='sumake-v1';
-const save=Object.assign({stamp:{},music:true,voice:true,fx:true,mv:70,vv:100},(()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch{return {}}})());
+const save=Object.assign({stamp:{},music:true,voice:true,fx:true,mv:70,vv:100,set:0,sets:{}},(()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch{return {}}})());
+W.twenty.facts=(W.twenty.sets[save.set]||W.twenty.sets[save.set=0])[1];
 const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch{}};
 const files={},tracks={};
 const db=(m,fn)=>new Promise(ok=>{try{const r=indexedDB.open('sumake',1);r.onupgradeneeded=()=>r.result.createObjectStore('bgm');r.onerror=()=>ok(null);r.onsuccess=()=>{try{const q=fn(r.result.transaction('bgm',m).objectStore('bgm'));q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)}catch{ok(null)}}}catch{ok(null)}});
@@ -452,26 +465,20 @@ function finale(){
 }
 
 /* ───────── 놀이 ───────── */
-let w=null,combo=0,qs=[],qi=0,picks=[],miss=0,busy=false,run=0,got=new Set(),stages=[],lastPick=[],resume=null;
+let w=null,combo=0,qs=[],qi=0,miss=0,busy=false,run=0,got=new Set(),stages=[],resume=null;
 const wait=ms=>{const r=run;return new Promise(ok=>setTimeout(()=>{if(r===run)ok()},ms))};
 const near=(a,k,lo,hi)=>shuffle(Array.from({length:hi-lo+1},(_,i)=>i+lo).filter(x=>x!==a&&Math.abs(x-a)<=4)).slice(0,k);
-function build(){
-  const first=!save.stamp[w],fs=W[w].facts;
-  if(w==='ten'){const o=fs.map((f,i)=>i);return (first?o:shuffle(o)).map(i=>({given:[fs[i][0]],need:1,cards:shuffle([fs[i][1],...near(fs[i][1],3,0,10)]),key:i,slot:0}))}
+function build(){ /* 빈칸은 언제나 하나. 처음에는 교재 순서, 다음부터는 섞어서 */
+  const fs=W[w].facts,all=fs.map((f,i)=>i);
+  if(w==='ten')return (save.stamp.ten?shuffle(all):all).map(i=>({given:[fs[i][0]],cards:shuffle([fs[i][1],...near(fs[i][1],3,0,10)]),key:i,slot:0}));
   if(w==='fifteen'){
-    const q=(i,slot)=>({given:[fs[i][0]],need:1,cards:shuffle([fs[i][1],...near(fs[i][1],3,4,9)]),key:i,slot,both:slot===1});
-    const o=first?[0,1,2,3]:shuffle([[0,1],[2,3]]).flatMap(shuffle);
-    return [q(o[0],0),q(o[1],1),q(o[2],0),q(o[3],1),{given:[],need:2,cards:shuffle([6,7,8,9]),slot:0},{given:[],need:2,cards:null,slot:1,both:true,last:true}];
+    const o=save.stamp.fifteen?shuffle([[0,1],[2,3]]).flatMap(shuffle):all,z=shuffle([rnd(2)?0:3,rnd(2)?1:2]);
+    return [...o,...z].map((i,j)=>({given:[fs[i][0]],cards:shuffle([fs[i][1],...near(fs[i][1],3,4,9)]),key:i,slot:j%2,both:j%2===1,last:j===5}));
   }
-  const o=fs.map((f,i)=>i);
-  return (first?o:shuffle(o)).map((i,p)=>{
-    const f=fs[i],g=f.length===2?1:p<3?2:1,rest=f.slice(g),cards=[...rest];
-    for(const c of shuffle(f.length===2?[7,8,9]:[2,3,4,5,6,7,8,9])){ /* 답이 하나만 나오게 */
-      if(cards.length>=rest.length+3)break;
-      if(cards.includes(c)||(rest.length===2&&cards.some(x=>x+c===sum(rest))))continue;
-      cards.push(c);
-    }
-    return {given:f.slice(0,g),need:rest.length,cards:shuffle(cards),key:i,slot:0};
+  const again=save.sets[save.set];
+  return (again?shuffle(all):all).map(i=>{
+    const f=fs[i],m=again&&save.set===2?rnd(f.length):f.length-1,a=f[m];
+    return {given:f.filter((_,j)=>j!==m),cards:shuffle([a,...near(a,2,1,10)]),key:i,slot:0};
   });
 }
 function chips(){
@@ -500,24 +507,21 @@ function cells(slot,groups,{from,quiet}={}){
 }
 function ask(){
   const q=qs[qi];if(!q)return finish();
-  if(!q.cards)q.cards=shuffle([6,7,8,9].filter(x=>!lastPick.includes(x)));
-  picks=[];miss=0;busy=false;
-  if(w==='fifteen'){if(q.slot===0)cells(1,[]);else{const b=qs[qi-1];cells(0,[...b.given,...b.done],{quiet:true})}stages[1].classList.toggle('wait',q.slot===0)}
-  cells(q.slot,q.given);show();
-  const g=q.given[0],p=w==='twenty'?(q.need===2?'두 개를 더 골라 20을 만들어요':'하나만 더 고르면 20!'):q.need===2?(q.last?'남은 두 수도 15가 될까요?':'두 수를 골라 15를 만들어요'):`${g}의 짝꿍을 찾아 주세요`;
-  msg(p);say(q.need===1&&w!=='twenty'?`${sino(g)}의 짝꿍은?`:p.replace('20','이십').replace('15','십오'));
-  $('#cards').className='';$('#cards').style.setProperty('--k',Math.max(4,q.cards.length));
-  $('#cards').innerHTML=q.cards.map((c,i)=>`<button data-i="${i}" aria-pressed="false">${c}</button>`).join('');
+  miss=0;busy=false;
+  if(w==='fifteen'){if(q.slot===0)cells(1,[]);else{const b=qs[qi-1];cells(0,[...b.given,b.done],{quiet:true})}stages[1].classList.toggle('wait',q.slot===0)}
+  cells(q.slot,q.given);eq([...q.given,null],W[w].n);
+  const t=sum(q.given);
+  if(w==='twenty'){msg(`벌써 ${t}개! 몇 개 더 켜면 20일까요?`);say(`벌써 ${count(t)} 개! 몇 개 더 켜면 이십일까요?`)}
+  else{msg(`${t}의 짝꿍을 찾아 주세요`);say(`${sino(t)}의 짝꿍은?`)}
+  $('#cards').className='';$('#cards').style.setProperty('--k',4);
+  $('#cards').innerHTML=q.cards.map((c,i)=>`<button data-i="${i}">${c}</button>`).join('');
 }
-function show(){const q=qs[qi],v=[...q.given,...picks.map(i=>q.cards[i])];while(v.length<q.given.length+q.need)v.push(null);eq(v,W[w].n)}
 function pick(i){
   const q=qs[qi];if(busy||!q)return;
-  const was=picks.indexOf(i),b=$(`#cards [data-i="${i}"]`);
-  if(was>=0)picks.splice(was,1);else picks.push(i);
-  b.classList.toggle('used',was<0);b.setAttribute('aria-pressed',was<0);b.classList.remove('hint');
-  const v=[...q.given,...picks.map(j=>q.cards[j])],ms=cells(q.slot,v,{from:was<0?at(b):null});
-  if(picks.length===q.need){eq(v,sum(v));$('#eq .s').classList.toggle('no',sum(v)!==W[w].n)}else show();
-  if(picks.length===q.need)check(v,ms);else if(was<0)say(sino(q.cards[i]));
+  const b=$(`#cards [data-i="${i}"]`),v=[...q.given,q.cards[i]];
+  b.classList.add('used');b.classList.remove('hint');
+  const ms=cells(q.slot,v,{from:at(b)});
+  eq(v,sum(v));$('#eq .s').classList.toggle('no',sum(v)!==W[w].n);check(v,ms);
 }
 async function check(v,ms){
   busy=true;$('#cards').classList.add('lock');
@@ -525,34 +529,40 @@ async function check(v,ms){
   await wait(ms+250);
   if(d===0){
     if(miss)combo=0;else combo++;
-    stages[q.slot].classList.add('yay');jingle();party(q.slot);pop($('#eq'),'beat');msg(W[w].yay);say([...v,n].map(sino).join(' ')+'!');
-    if(q.key!=null)got.add(q.key);chips();lastPick=v;
+    stages[q.slot].classList.add('yay');jingle();party(q.slot);pop($('#eq'),'beat');msg(W[w].yay);say(w==='twenty'&&save.set<2?v.map(sino).join(' 더하기 ')+('013678'.includes(v.at(-1)%10)?'은':'는')+' 이십!':[...v,n].map(sino).join(' ')+'!');
+    got.add(q.key);chips();
     await wait(2100);
     if(q.both){
-      const all=[...(qs[qi-1].given),...qs[qi-1].done,...v];
+      const all=[...qs[qi-1].given,qs[qi-1].done,...v];
       eq(all,30);pop($('#eq'),'beat');msg('모두 더하면 30!');say(all.map(sino).join(' ')+' 더하면 삼십!');stages.forEach(s=>{pop(s,'yay');const [x,y]=at(s.querySelector('.star'));ring(x,y,'#ffe48a',110);burst(x,y,20,['#ffd84d','#fff'],{k:'star',v:230,r:9})});glitter();await wait(3600);
       eq([15,15],30);pop($('#eq'),'beat');jingle(true);msg('15 + 15 = 30!');say('십오 더하기 십오는 삼십!');{const [x,y,sw]=at($('#stage'));words('30!',x,y,Math.min(170,sw*.42),0,1.9);for(let i=0;i<4;i++)firework(x+sw*[-.3,.3,-.1,.16][i],y*[.6,.55,.4,.7][i],i*.3)}if(q.last){got.add(4);chips()}await wait(3200);
     }
-    q.done=v.slice(q.given.length);qi++;ask();
+    q.done=v.at(-1);qi++;ask();
   }else{
     boing();pop($('#eq'),'bad');miss++;combo=0;if(d>0)pop($('#stage'),'quake');
     const c=Math.abs(d),t=sum(v);msg(`${t}${/[2459]$/.test(t)?'예요':'이에요'}. ${c}개 ${d<0?'모자라요':'넘쳤어요'}!`);
-    say(`${COUNT[c]||c} 개 ${d<0?'모자라요':'넘쳤어요'}`);
+    say(`${count(c)} 개 ${d<0?'모자라요':'넘쳤어요'}`);
     await wait(750);
     if(d>0){[...stages[q.slot].querySelectorAll('.extra>g')].slice(0,5).forEach((e,i)=>{const [x]=at(e),b=at(stages[q.slot]);if(w==='fifteen')burst(x,b[1]+b[3]*.42,7,['#fff','#cfe0ff'],{v:130,r:4,life:.6,wait:i*.06});else setTimeout(()=>splash(x,b[1]+b[3]*.42,9),i*60)});if(w!=='fifteen')plop()}
     await wait(1250);
-    picks=[];cells(q.slot,q.given);show();busy=false;$('#cards').classList.remove('lock');
-    $$('#cards button').forEach(b=>{b.classList.remove('used');b.setAttribute('aria-pressed','false')});
-    if(miss>1){const need=n-sum(q.given),c=q.cards;let h=[];c.forEach((a,i)=>{if(q.need===1){if(a===need)h=[i]}else c.forEach((b,j)=>{if(j>i&&a+b===need&&!h.length)h=[i,j]})});h.forEach(i=>$(`#cards [data-i="${i}"]`).classList.add('hint'));msg('흔들리는 수를 눌러 볼까요?')}
+    cells(q.slot,q.given);eq([...q.given,null],n);busy=false;$('#cards').classList.remove('lock');
+    $$('#cards button').forEach((b,i)=>{b.classList.remove('used');b.classList.toggle('hint',miss>1&&q.cards[i]===n-sum(q.given))});
+    if(miss>1)msg('흔들리는 수를 눌러 볼까요?');
   }
 }
 function finish(){
-  save.stamp[w]=(save.stamp[w]||0)+1;keep();badges();
+  save.stamp[w]=(save.stamp[w]||0)+1;if(w==='twenty')save.sets[save.set]=(save.sets[save.set]||0)+1;keep();badges();tabs();
+  const nx=w==='twenty'&&W.twenty.sets[save.set+1];$('#nextset').hidden=!nx;$('#next').hidden=!!nx;if(nx)$('#nextset').textContent=`다음: ${nx[0]}`;$('#again').classList.toggle('main',!nx);
   $('#cards').hidden=true;$('#done').hidden=false;msg(W[w].end);say(W[w].end.replace('10','십').replace('20','이십').replace('15와 15','십오와 십오').replace('30','삼십'));jingle(true);
   stages.forEach(s=>pop(s,'yay'));finale();
 }
 
 /* ───────── 화면 전환 ───────── */
+function tabs(){
+  const e=$('#sets');e.hidden=w!=='twenty';
+  e.innerHTML=W.twenty.sets.map(([t],i)=>`<button data-set="${i}" aria-pressed="${i===save.set}">${t}${save.sets[i]?'<svg viewBox="0 0 24 24" role="img" aria-label="완주"><path fill="#ffb400" d="M12 1.500 15.200 8.300 22.500 9.200 17.100 14.300 18.500 21.500 12 18 5.500 21.500 6.900 14.300 1.500 9.200 8.800 8.300Z"/></svg>':''}</button>`).join('');
+}
+function useSet(i){save.set=i;W.twenty.facts=W.twenty.sets[i][1];keep();tabs();begin()}
 function begin(){
   run++;hush();busy=false;combo=0;got=new Set();$('#cards').hidden=false;$('#done').hidden=true;
   stages.forEach((s,i)=>{cells(i,[]);s.classList.remove('wait')});
@@ -568,7 +578,7 @@ function go(){
   $('#title').textContent=W[w].title;
   $('#stage').innerHTML=art[w]()+(w==='fifteen'?art[w]():'');stages=[...$('#stage').children];
   $('#next').href='#'+W[w].next;$('#next').textContent=W[W[w].next].title;
-  startSong(w);begin();
+  tabs();startSong(w);begin();
 }
 function badges(){for(const k in W){const b=$(`#st-${k}`),n=save.stamp[k]||0;b.hidden=!n;b.textContent=`${n}번 완주`}}
 function toggles(){$('#b-music').setAttribute('aria-pressed',save.music);$('#b-voice').setAttribute('aria-pressed',save.voice);$('#b-fx').setAttribute('aria-pressed',save.fx);$('#b-fx').textContent=save.fx?'켜짐':'꺼짐'}
@@ -586,7 +596,8 @@ for(const e of ['pointerup','click','keydown'])addEventListener(e,()=>{audio();l
 document.addEventListener('visibilitychange',()=>{if(!ac)return;if(document.hidden){hush();level();ac.suspend()}else ac.resume().then(level).catch(()=>{})});
 $('#cards').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pick(+b.dataset.i)});
 addEventListener('keydown',e=>{if(!w||!/^\d$/.test(e.key)||!qs[qi]?.cards)return;const v=e.key,b=$$('#cards button').find(b=>!b.classList.contains('used')&&(b.textContent===v||(v==='1'&&b.textContent==='10'&&!qs[qi].cards.includes(1))));if(b)pick(+b.dataset.i)});
-$('#again').onclick=begin;
+$('#again').onclick=begin;$('#nextset').onclick=()=>useSet(save.set+1);
+$('#sets').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&+b.dataset.set!==save.set)useSet(+b.dataset.set)});
 $('#play').addEventListener('pointerdown',e=>{const o=cv.getBoundingClientRect(),x=e.clientX-o.left,y=e.clientY-o.top;ring(x,y,'#fff',34);burst(x,y,6,['#fff','#ffd23f'],{k:'star',v:120,r:6,life:.5,g:60})});
 $('#b-fx').onclick=()=>{save.fx=!save.fx;keep();toggles()};
 $('#b-music').onclick=()=>{save.music=!save.music;keep();toggles();level()};
@@ -598,9 +609,9 @@ $('#files').addEventListener('change',e=>{const k=e.target.dataset.w2,f=e.target
 $('#files').addEventListener('click',e=>{const k=e.target.dataset.del;if(!k)return;dropTrack(k);delete files[k];db('readwrite',s=>s.delete(k));drawFiles()});
 (async()=>{for(const k in W){const f=await db('readonly',s=>s.get(k));if(f&&!files[k])files[k]=f}drawFiles();level()})();
 addEventListener('hashchange',go);
-const start=d=>{if(d&&d.w&&W[d.w]&&d.qs?.[d.qi])resume=d;go()};
+const start=d=>{if(d&&d.v===3&&W[d.w]&&d.qs?.[d.qi])resume=d;go()};
 const hot=window.claude?.hot;
-hot?.snapshot?.(()=>w?{w,qs,qi,got:[...got]}:{});
+hot?.snapshot?.(()=>w?{v:3,w,qs,qi,got:[...got]}:{});
 if(hot?.ready)hot.ready(start);else start(hot?.data??{});
 }
 </script>
