@@ -530,8 +530,8 @@ async function check(v,ms){
     await wait(2100);
     if(q.both){
       const all=[...(qs[qi-1].given),...qs[qi-1].done,...v];
-      eq(all,30);pop($('#eq'),'beat');msg('모두 더하면 30이래!');say(all.map(sino).join(' ')+' 더하면 삼십이래!');stages.forEach(s=>{pop(s,'yay');const [x,y]=at(s.querySelector('.star'));ring(x,y,'#ffe48a',110);burst(x,y,20,['#ffd84d','#fff'],{k:'star',v:230,r:9})});glitter();await wait(3600);
-      eq([15,15],30);pop($('#eq'),'beat');jingle(true);msg('15 + 15 = 30이래!');say('십오 더하기 십오, 삼십이래!');{const [x,y,sw]=at($('#stage'));words('30!',x,y,Math.min(170,sw*.42),0,1.9);for(let i=0;i<4;i++)firework(x+sw*[-.3,.3,-.1,.16][i],y*[.6,.55,.4,.7][i],i*.3)}if(q.last){got.add(4);chips()}await wait(3200);
+      eq(all,30);pop($('#eq'),'beat');msg('모두 더하면 30!');say(all.map(sino).join(' ')+' 더하면 삼십!');stages.forEach(s=>{pop(s,'yay');const [x,y]=at(s.querySelector('.star'));ring(x,y,'#ffe48a',110);burst(x,y,20,['#ffd84d','#fff'],{k:'star',v:230,r:9})});glitter();await wait(3600);
+      eq([15,15],30);pop($('#eq'),'beat');jingle(true);msg('15 + 15 = 30!');say('십오 더하기 십오는 삼십!');{const [x,y,sw]=at($('#stage'));words('30!',x,y,Math.min(170,sw*.42),0,1.9);for(let i=0;i<4;i++)firework(x+sw*[-.3,.3,-.1,.16][i],y*[.6,.55,.4,.7][i],i*.3)}if(q.last){got.add(4);chips()}await wait(3200);
     }
     q.done=v.slice(q.given.length);qi++;ask();
   }else{
